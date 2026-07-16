@@ -1,0 +1,301 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../packages/shared/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── UTILISATEURS ──────────────────────────────────────────────────────
+
+model User {
+  id String @id @default(uuid())
+
+  email String @unique
+
+  password String
+
+  name String
+
+  role Role @default(VIEWER)
+
+  status Status @default(ACTIVE)
+
+  avatar String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  lastLogin DateTime? @map("last_login")
+
+  events Event[]
+
+  comments Comment[]
+
+  news News[]
+
+  @@map("users")
+}
+
+// ─── ÉVÉNEMENTS ──────────────────────────────────────────────────────
+
+model Event {
+  id String @id @default(uuid())
+
+  title String
+
+  description String?
+
+  date String
+
+  time String
+
+  location String
+
+  image String?
+
+  category Category @default(CONFERENCE)
+
+  status EventStatus @default(UPCOMING)
+
+  participants Int @default(0)
+
+  featured Boolean @default(false)
+
+  videoUrl String? @map("video_url")
+
+  // ✅ Nouveaux champs pour le programme et les points clés
+
+  highlights Json? // Stocké en JSON pour flexibilité (string[])
+
+  agenda Json? // Stocké en JSON pour flexibilité ({ time, title, speaker }[])
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  userId String? @map("user_id")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  comments Comment[]
+
+  videos EventVideo[]
+
+  @@map("events")
+}
+
+// ─── MEMBRES DE L'ÉQUIPE ──────────────────────────────────────────────
+
+model TeamMember {
+  id String @id @default(uuid())
+
+  name String
+
+  role String
+
+  bio String
+
+  image String
+
+  social Json? // { linkedin?, github?, twitter? }
+
+  status TeamStatus @default(ACTIVE)
+
+  order Int @default(0)
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("team_members")
+}
+
+enum TeamStatus {
+  ACTIVE
+
+  INACTIVE
+}
+
+// ─── VIDÉOS D'ÉVÉNEMENT ──────────────────────────────────────────────
+
+model EventVideo {
+  id String @id @default(uuid())
+
+  title String
+
+  description String?
+
+  url String
+
+  thumbnail String?
+
+  duration String?
+
+  views Int @default(0)
+
+  publishedAt DateTime @default(now()) @map("published_at")
+
+  eventId String? @map("event_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  event Event? @relation(fields: [eventId], references: [id], onDelete: SetNull)
+
+  @@map("event_videos")
+}
+
+// ─── COMMENTAIRES ──────────────────────────────────────────────────────
+
+model Comment {
+  id String @id @default(uuid())
+
+  content String
+
+  rating Int?
+
+  status CommentStatus @default(PENDING)
+
+  author String
+
+  email String
+
+  eventId String? @map("event_id")
+
+  userId String? @map("user_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  event Event? @relation(fields: [eventId], references: [id], onDelete: SetNull)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@map("comments")
+}
+
+// ─── PLANS TARIFAIRES ──────────────────────────────────────────────────
+
+model PricingPlan {
+  id String @id @default(uuid())
+
+  name String @unique
+
+  badge String @default("Standard")
+
+  description String
+
+  priceMonthly Int @map("price_monthly")
+
+  priceQuarterly Int @map("price_quarterly")
+
+  priceAnnual Int @map("price_annual")
+
+  features Json
+
+  isPopular Boolean @default(false) @map("is_popular")
+
+  isGold Boolean @default(false) @map("is_gold")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("pricing_plans")
+}
+
+// ─── ACTUALITÉS (NEWS) ──────────────────────────────────────────────────
+
+model News {
+  id String @id @default(uuid())
+
+  title String
+
+  content String
+
+  image String?
+
+  videoUrl String? @map("video_url")
+
+  type NewsType @default(ARTICLE)
+
+  publishedAt DateTime @default(now()) @map("published_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  userId String? @map("user_id")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@map("news")
+}
+
+// ─── ENUMS ─────────────────────────────────────────────────────────────
+
+enum Role {
+  SUPER_ADMIN
+
+  ADMIN
+
+  EDITOR
+
+  VIEWER
+}
+
+enum Status {
+  ACTIVE
+
+  BLOCKED
+
+  PENDING
+}
+
+enum Category {
+  CONFERENCE
+
+  WEBINAR
+
+  WORKSHOP
+
+  COMMUNITY
+
+  LAUNCH
+}
+
+enum EventStatus {
+  UPCOMING
+
+  ONGOING
+
+  PAST
+}
+
+enum CommentStatus {
+  PENDING
+
+  APPROVED
+
+  REJECTED
+}
+
+enum NewsType {
+  ARTICLE
+
+  VIDEO
+
+  EVENT
+
+  ANNOUNCEMENT
+}
